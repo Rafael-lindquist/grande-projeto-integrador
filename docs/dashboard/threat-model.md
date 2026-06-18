@@ -44,7 +44,69 @@ Este documento complementa o threat model geral do sistema e é focado especific
 
 ---
 
-### 2. Exposição de credenciais ou informações sensíveis em logs do frontend
+### 2. CSV / Formula Injection no export
+
+**Cenário:** Um operador cadastra um nome de canteiro contendo uma fórmula como:
+
+```text
+=HYPERLINK("http://evil","clique")
+
+Ao exportar o histórico em CSV e abrir o arquivo em Excel ou LibreOffice, a célula pode ser interpretada como fórmula e executada.
+
+Impacto:
+
+Execução de fórmulas maliciosas;
+Abertura de links externos;
+Possível exfiltração de dados;
+Engenharia social.
+
+Mitigação:
+
+Toda célula exportada passa pela função sanitizeCsvCell();
+Valores iniciados por =, +, - ou @ recebem prefixo ', impedindo execução como fórmula;
+Aspas são escapadas conforme RFC 4180;
+Valores contendo vírgulas, aspas ou quebras de linha são encapsulados entre aspas.
+
+Status: Mitigação implementada.
+
+---
+
+## Evidências produzidas
+
+Entrada:
+
+```text
+=HYPERLINK("http://evil","clique")
+
+Saída no CSV:
+
+"'=HYPERLINK(""http://evil"","clique"")"
+
+Excel e LibreOffice exibem:
+
+=HYPERLINK("http://evil","clique")
+
+como texto, sem executar a fórmula.
+
+Entrada:
+
+Canteiro, A1 "norte"
+
+Saída:
+
+"Canteiro, A1 ""norte"""
+
+Ao abrir no Excel, o valor aparece corretamente:
+
+Canteiro, A1 "norte"
+
+sem perda de vírgulas, aspas ou acentuação.
+
+Observação: não é necessário alterar frontend/lib/validation.ts, pois a vulnerabilidade está na exportação do CSV, não no cadastro. A validação atual pode permanecer como está.
+
+---
+
+### 3. Exposição de credenciais ou informações sensíveis em logs do frontend
 
 **Cenário:** Informações de configuração do ESP32, tokens ou credenciais são registradas em logs acessíveis pelo navegador.
 
@@ -61,7 +123,7 @@ Este documento complementa o threat model geral do sistema e é focado especific
 
 ---
 
-### 3. Dados em trânsito sem TLS
+### 4. Dados em trânsito sem TLS
 
 **Cenário:** Comunicação entre dashboard e API realizada via HTTP sem criptografia.
 
@@ -79,7 +141,7 @@ Este documento complementa o threat model geral do sistema e é focado especific
 
 ---
 
-### 4. Injeção em filtros e parâmetros enviados à API
+### 5. Injeção em filtros e parâmetros enviados à API
 
 **Cenário:** Um usuário manipula filtros, parâmetros ou identificadores enviados para endpoints do backend.
 
@@ -116,6 +178,69 @@ ou
 ```bash
 pnpm audit
 ```
+
+---
+
+### . CSV / Formula Injection no export
+
+**Cenário:** Um operador cadastra um nome de canteiro contendo uma fórmula como:
+
+```text
+=HYPERLINK("http://evil","clique")
+
+Ao exportar o histórico em CSV e abrir o arquivo em Excel ou LibreOffice, a célula pode ser interpretada como fórmula e executada.
+
+Impacto:
+
+Execução de fórmulas maliciosas;
+Abertura de links externos;
+Possível exfiltração de dados;
+Engenharia social.
+
+Mitigação:
+
+Toda célula exportada passa pela função sanitizeCsvCell();
+Valores iniciados por =, +, - ou @ recebem prefixo ', impedindo execução como fórmula;
+Aspas são escapadas conforme RFC 4180;
+Valores contendo vírgulas, aspas ou quebras de linha são encapsulados entre aspas.
+
+Status: Mitigação implementada.
+
+
+---
+
+## Evidências produzidas
+
+Entrada:
+
+```text
+=HYPERLINK("http://evil","clique")
+
+Saída no CSV:
+
+"'=HYPERLINK(""http://evil"","clique"")"
+
+Excel e LibreOffice exibem:
+
+=HYPERLINK("http://evil","clique")
+
+como texto, sem executar a fórmula.
+
+Entrada:
+
+Canteiro, A1 "norte"
+
+Saída:
+
+"Canteiro, A1 ""norte"""
+
+Ao abrir no Excel, o valor aparece corretamente:
+
+Canteiro, A1 "norte"
+
+sem perda de vírgulas, aspas ou acentuação.
+
+Observação: não é necessário alterar frontend/lib/validation.ts, pois a vulnerabilidade está na exportação do CSV, não no cadastro. A validação atual pode permanecer como está.
 
 ### Evidência desta release
 

@@ -26,6 +26,7 @@ import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { Download, ChevronLeft, ChevronRight } from "lucide-react"
 import { toast } from "sonner"
+import { sanitizeCsvCell } from "@/lib/csv"
 
 const PAGE_SIZE = 12
 
@@ -74,7 +75,15 @@ export default function HistoricoPage() {
         r.lightLevel ?? "",
         r.status,
       ])
-      const csv = [header, ...rows].map((row) => row.join(",")).join("\n")
+
+      const csv = [header, ...rows]
+        .map((row) =>
+          row
+            .map((cell) => sanitizeCsvCell(cell))
+            .join(",")
+        )
+        .join("\n")
+
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" })
       const url = URL.createObjectURL(blob)
       const link = document.createElement("a")
